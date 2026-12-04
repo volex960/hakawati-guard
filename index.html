@@ -37,7 +37,7 @@ function setHold(v){S.hold=v}
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();if(S.mode==='play')setHold(true);else if(!e.repeat)tapUI()}});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowRight'||e.code==='ArrowLeft')setHold(false)});
 function pt(e){const r=cv.getBoundingClientRect();const t=e.touches&&e.touches[0]?e.touches[0]:e;return{x:((t.clientX-r.left)*DPR-ox)/sc,y:((t.clientY-r.top)*DPR-oy)/sc}}
-function tapUI(){au();if(S.mode==='menu')start(1);else if(S.mode==='lose')start(S.lv);else if(S.mode==='win')start(S.lv+1)}
+function tapUI(){au();if(S.mode==='menu')start(Math.max(1,+localStorage.getItem('hk_cp')||1));else if(S.mode==='lose')start(S.lv);else if(S.mode==='win')start(S.lv+1)}
 function down(e){e.preventDefault();au();const p=pt(e);if(p.x<90&&p.y<90){mute=!mute;return}if(S.mode==='play')setHold(true);else tapUI()}
 function up(e){e.preventDefault();setHold(false)}
 cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchend',up,{passive:false});cv.addEventListener('touchcancel',up,{passive:false});
@@ -56,7 +56,7 @@ function upd(dt){
  if(moving){S.x+=P.spd*dt;S.walk+=dt*9;S.stepT-=dt;if(S.stepT<=0){sfx.step();S.stepT=.2}}
  if(moving&&S.ph==='alert'&&S.grace<=0){caught();return}
  for(const s of S.sc)if(!s.got&&Math.abs(S.x-s.x)<40){s.got=true;S.score+=10;sfx.scroll();for(let i=0;i<10;i++)S.parts.push({x:s.x,y:470,vx:(Math.random()-.5)*300,vy:-Math.random()*300,l:.7,c:'#c9962b'})}
- if(S.x>=DOORX){S.mode='win';S.score+=50*S.lv;S.msg='';sfx.win();if(S.score>S.best){S.best=S.score;localStorage.setItem('hk_best',S.best)}}
+ if(S.x>=DOORX){S.mode='win';try{localStorage.setItem('hk_cp',S.lv+1)}catch(e){}S.score+=50*S.lv;S.msg='';sfx.win();if(S.score>S.best){S.best=S.score;localStorage.setItem('hk_best',S.best)}}
 }
 function caught(){S.mode='lose';S.shake=.4;sfx.lose();if(S.score>S.best){S.best=S.score;localStorage.setItem('hk_best',S.best)}}
 // draw helpers
@@ -133,5 +133,23 @@ function render(){
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;upd(dt);render();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+(function(){
+const NM=['سوق الحارة','باب الدار','ليلة القمر','الممر الطويل','الحارس اللي نومه خفيف','ليلة الشتا','الحارة القديمة','السهرة','فجر قريب','باب القلعة'];const nm=l=>NM[Math.min(l,NM.length)-1]+(l>NM.length?' +'+(l-NM.length):'');
+const cp=()=>Math.max(1,+localStorage.getItem('hk_cp')||1);
+let bt=0;const oStart=start;start=function(l){oStart(l);bt=0};
+const oUpd=upd;upd=function(dt){oUpd(dt);bt+=dt};
+const RB={x:VW/2-130,y:556,w:260,h:50};
+const oDown=down;
+function dn(e){const p=pt(e);if(S.mode==='menu'&&cp()>1&&p.x>=RB.x&&p.x<=RB.x+RB.w&&p.y>=RB.y&&p.y<=RB.y+RB.h){e.preventDefault();e.stopImmediatePropagation();au();try{localStorage.setItem('hk_cp',1)}catch(x){}start(1);}}
+cv.addEventListener('touchstart',dn,{capture:true,passive:false});cv.addEventListener('mousedown',dn,true);
+const oR=render;render=function(){oR();g.save();g.setTransform(sc,0,0,sc,ox,oy);
+ if(S.mode==='play'&&bt<2.6){g.globalAlpha=Math.min(1,(2.6-bt)*1.5,bt*4);g.fillStyle='rgba(0,0,0,.5)';rr(VW/2-300,70,600,92,22);g.fill();txt('الدور '+S.lv,VW/2,100,32,'#ffd25e','center','rgba(0,0,0,.6)');txt(nm(S.lv),VW/2,140,26,'#fff','center','rgba(0,0,0,.6)');g.globalAlpha=1}
+ if(S.mode==='menu'){const c=cp();txt('هتكمل من الدور '+c+': '+nm(c),VW/2,530,24,'#fff','center','rgba(0,0,0,.7)');
+  if(c>1){g.fillStyle='rgba(0,0,0,.45)';rr(RB.x,RB.y,RB.w,RB.h,25);g.fill();txt('↺ ابدأ من الأول',VW/2,RB.y+26,24,'#fff','center')}}
+ if(S.mode==='win'){txt('الدور الجاي: '+nm(S.lv+1),VW/2,560,24,'#fff','center','rgba(0,0,0,.7)')}
+ if(S.mode==='lose'){txt('هتعيد الدور '+S.lv+': '+nm(S.lv),VW/2,560,24,'#fff','center','rgba(0,0,0,.7)')}
+ g.restore()};
+window.__r=render;window.__start=start;
+})();
 window.__S=S;window.__u=upd;window.__r=render;window.__start=start;window.__hold=setHold;
 </script></body></html>
